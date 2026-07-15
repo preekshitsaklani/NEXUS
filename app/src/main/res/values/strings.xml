@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Nexus</string>
+    <string name="accessibility_service_description">NEXUS Stealth Recall triggers: Quick Settings tile (swipe down), hold Volume Down 0.8 s, notification action button, or double-press + hold Power (best effort, may not work on all devices).</string>
+    <string name="accessibility_service_summary">Multi-trigger recall: QS tile, Vol Down hold, notification, Power (best effort)</string>
+</resources>
