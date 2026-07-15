@@ -24,3 +24,4 @@ CLAUDE.md
 /.claude-code/
 *.pdf
 /claude-nvidia-code/
+/.kotlin/
