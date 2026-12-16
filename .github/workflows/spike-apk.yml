@@ -1,0 +1,52 @@
+# Builds the N-00 spike APK so it can be downloaded from the run page and installed with `adb install`.
+# Interim workflow: N-01 replaces it with the full CI (both flavors, tests, lint, detekt, secret scan).
+name: spike-apk
+
+on:
+  workflow_dispatch:
+  # No push trigger: the PR run builds the same code, and two parallel runs made Maven Central answer 429.
+  pull_request:
+    branches: ["newer_changes"]
+    paths: ["spike-litertlm/**", ".github/workflows/spike-apk.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: spike-litertlm
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install the SDK packages AGP 9.5 needs
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Build the debug APK
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: List the permissions that ended up in the merged manifest
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest permissions "$APK" | tee merged-permissions.txt
+          sha256sum "$APK" | tee app-debug.apk.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nexus-spike-debug-apk
+          path: |
+            spike-litertlm/app/build/outputs/apk/debug/app-debug.apk
+            spike-litertlm/app-debug.apk.sha256
+            spike-litertlm/merged-permissions.txt
+          retention-days: 14

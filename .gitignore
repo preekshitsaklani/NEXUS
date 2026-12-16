@@ -34,3 +34,7 @@ google-services.json
 
 # Claude Code local state (CLAUDE.md itself is committed)
 /.claude/settings.local.json
+
+# Local code-intelligence indexes (rebuilt on demand)
+/.codegraph/
+/graphify-out/
