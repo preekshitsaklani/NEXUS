@@ -4,9 +4,7 @@ name: spike-apk
 
 on:
   workflow_dispatch:
-  push:
-    branches: ["batch/N-00"]
-    paths: ["spike-litertlm/**", ".github/workflows/spike-apk.yml"]
+  # No push trigger: the PR run builds the same code, and two parallel runs made Maven Central answer 429.
   pull_request:
     branches: ["newer_changes"]
     paths: ["spike-litertlm/**", ".github/workflows/spike-apk.yml"]
