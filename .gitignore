@@ -1,27 +1,36 @@
-*.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+# Gradle / Android build output
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
 local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+.kotlin/
+
+# OS noise
+.DS_Store
+
+# Signing material and secrets: never commit
+*.jks
+*.keystore
+*.p12
+keystore.properties
+.env
+.env.*
+google-services.json
+
+# Model weights: users download these, the repo never carries them
+*.litertlm
+*.gguf
+*.task
+*.safetensors
 /models/
-/.claude/
-/docs/
-*.png
-project_report.md
-firebase-debug.log
-features.txt
-CLAUDE.md
-/.claude-code/
-*.pdf
-/claude-nvidia-code/
-/.kotlin/
+
+# Scratch space for local experiments (raw benchmark CSVs go under benchmarks/)
+/scratch/
+
+# Claude Code local state (CLAUDE.md itself is committed)
+/.claude/settings.local.json
