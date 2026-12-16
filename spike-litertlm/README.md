@@ -98,6 +98,30 @@ python3 scripts/summarize.py results/runs_gemma3_1b_gpu.csv results/system_sampl
 Repeat for the CPU backend, and for models 2 and 3. If the app is killed while loading a model,
 that is the signal that memory is too tight; write it down, it is a result.
 
+## 3b. No laptop: phone only
+
+The app can do the laptop's two jobs itself: getting the model in and the CSV out. Use an APK from a CI
+run that includes the **Pick model** and **Export CSV** buttons. Being unplugged is automatic, so this path
+also meets the battery condition.
+
+1. **Install.** On the phone open the repository on GitHub, Actions, the latest `spike-apk` run, and
+   download `nexus-spike-debug-apk`. Unzip it in the Files app, tap `app-debug.apk`, and allow installs
+   from that app when asked. Play Protect may warn about an unknown debug build; that is expected.
+2. **Get the model** with the phone's browser while online (log in to Hugging Face and accept the
+   licence if the page asks). Start with the 584 MB Gemma 3 1B file from the table above.
+3. **Open the spike app**, tap **Pick model**, choose the downloaded file. The app copies it into its own
+   folder (free space needed = model size, so about 0.6 GB for model 1 and 3.5 GB for model 3). When it
+   says "Model ready", delete the original from Downloads.
+4. **Go offline**: airplane mode on, brightness fixed, 50 to 80 percent battery, rest 5 minutes.
+5. **Measure** as in section 3 (Load, Send, Stop, 10x3, 15 min), minus the `capture_metrics.sh` steps.
+6. **Export**: after each model and backend, tap **Export CSV**. A file named `nexus-spike-runs-<time>.csv`
+   appears in Downloads. `runs.csv` keeps growing across configurations and `summarize.py` groups by
+   model, backend and context, so exporting once at the end also works. Share the file from the Files app.
+
+What you lose: the system-wide `MemAvailable` and `PSS` samples from `capture_metrics.sh`. The per-run
+columns `pss_mb`, `battery_pct`, `battery_temp_c` and `thermal_status` are still logged by the app, and
+the decision gate only needs `decode_tps`. Not yet verified on a device: the picker and export are new code.
+
 ### What the CSV columns mean
 
 `ttft_app_s` is measured by the app from the moment it sends the prompt to the first piece of text.

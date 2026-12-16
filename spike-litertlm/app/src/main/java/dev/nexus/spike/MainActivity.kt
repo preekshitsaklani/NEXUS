@@ -60,6 +60,7 @@ class MainActivity : Activity() {
     private lateinit var stats: TextView
     private lateinit var scroll: ScrollView
     private val csv by lazy { File(getExternalFilesDir(null), "runs.csv") }
+    private companion object { const val PICK_MODEL = 7 }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -72,6 +73,7 @@ class MainActivity : Activity() {
         out = TextView(this).apply { textSize = 14f; setTextIsSelectable(true) }
         scroll = ScrollView(this).apply { addView(out) }
         val backendBtn = button("GPU") { backend = listOf("GPU", "CPU", "NPU")[(listOf("GPU", "CPU", "NPU").indexOf(backend) + 1) % 3]; (it as Button).text = backend }
+        val row0 = LinearLayout(this).apply { addView(button("Pick model") { pickModel() }); addView(button("Export CSV") { exportCsv() }) }
         val row1 = LinearLayout(this).apply { addView(backendBtn); addView(ctx, LinearLayout.LayoutParams(0, -2, 1f)); addView(button("Load") { load() }) }
         val row2 = LinearLayout(this).apply {
             addView(button("Send") { job = scope.launch { runOnce("manual", 1, prompt.text.toString()) } })
@@ -80,7 +82,7 @@ class MainActivity : Activity() {
             addView(button("15 min") { job = scope.launch { sustain() } })
         }
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        listOf(path, row1, prompt, row2, stats).forEach { root.addView(it) }
+        listOf(row0, path, row1, prompt, row2, stats).forEach { root.addView(it) }
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.setOnApplyWindowInsetsListener { v, w -> // targetSdk 36 is edge-to-edge: keep clear of the bars
             val i = w.getInsets(WindowInsets.Type.systemBars()); v.setPadding(i.left + 24, i.top + 24, i.right + 24, i.bottom + 24); w
@@ -93,6 +95,29 @@ class MainActivity : Activity() {
         engineThread.executor.execute { conv?.close(); engine?.close() }
         super.onDestroy()
     }
+
+    private val modelFile get() = File(getExternalFilesDir(null), "model.litertlm")
+
+    /** No laptop: pick the downloaded model in the system picker; it is copied into the app's own folder. */
+    private fun pickModel() = startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK_MODEL)
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data ?: return
+        if (requestCode != PICK_MODEL || resultCode != RESULT_OK) return
+        scope.launch {
+            say("Copying model into the app folder (needs free space = model size) ...")
+            try {
+                val n = withContext(Dispatchers.IO) { Io.importModel(this@MainActivity, uri, modelFile) { say("  ${it / 1_000_000} MB ...") } }
+                runOnUiThread { path.setText(modelFile.path) }
+                say("Model ready: ${n / 1_000_000} MB. You can delete the original from Downloads now.")
+            } catch (e: Throwable) { if (e is CancellationException) throw e; say("IMPORT FAILED: $e") }
+        }
+    }
+
+    /** No laptop: copy runs.csv to Downloads so it can be shared from the Files app. */
+    private fun exportCsv() = say(runCatching { "Exported to " + Io.exportCsv(this, csv) }.getOrElse { "EXPORT FAILED: $it (runs.csv exists: ${csv.exists()})" })
 
     private fun button(label: String, onClick: (View) -> Unit) = Button(this).apply { text = label; isAllCaps = false; setOnClickListener(onClick) }
     private fun say(s: String) = runOnUiThread { out.append("$s\n") }
